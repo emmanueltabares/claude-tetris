@@ -20,7 +20,7 @@ There are no automated tests. Check changes by playing the game in a browser.
 ## Architecture (`game.js`)
 
 - **Global mutable state.** All game state is module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`). `init()` resets every one of them. Add any new state there as well, or a restart will not reset it.
-- **Cell values are color indices.** `board` is a `ROWS × COLS` matrix of `0` (empty) or `1–7`. Each piece shape in `PIECES[type]` is filled with its own `type` number, so the same number indexes `COLORS`. `PIECES`, `COLORS`, and the random range in `randomPiece()` (`* 7 + 1`) must stay in sync.
+- **Cell values are color indices.** `board` is a `ROWS × COLS` matrix of `0` (empty) or `1–8`. Each piece shape in `PIECES[type]` is filled with its own `type` number, so the same number indexes `COLORS`. Types 1–7 are the standard pieces, drawn uniformly (`* 7 + 1`) in `randomPiece()`; type 8 is a special 5-block U piece drawn with probability `U_CHANCE`. `PIECES`, `COLORS`, and `randomPiece()` must stay in sync.
 - **Pieces** are `{ type, shape, x, y }`. `shape` is a square matrix copied from `PIECES`. Rotation produces a new matrix (`rotateCW`), and `tryRotate` tries horizontal kicks `[0, -1, 1, -2, 2]`. There is no SRS and no counter-clockwise rotation.
 - **`collide(shape, ox, oy)`** handles every movement and placement check. Cells with `y < 0` are allowed (above the board).
 - **Lock pipeline:** `lockPiece()` → `merge()` → `clearLines()` (updates score, level and `dropInterval`) → `spawn()`. `spawn()` calls `endGame()` when the new piece collides on arrival.
