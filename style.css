@@ -2,19 +2,19 @@
   --bg: #0f0f17;
   --text: #e0e0e0;
   --accent: #7aa2f7;
-  --accent-glow: var(--accent-glow);
+  --accent-glow: rgba(122, 162, 247, 0.4);
   --accent-hover: #9bbdff;
   --btn-text: #0f0f17;
   --border: #2a2a3a;
   --board-bg: #1a1a25;
-  --board-shadow: var(--board-shadow);
+  --board-shadow: rgba(0, 0, 0, 0.6);
   --grid: #22222e;
   --label: #555570;
   --muted: #888;
   --kbd-bg: #22223a;
   --kbd-border: #3a3a5a;
   --kbd-text: #aaa;
-  --overlay-bg: var(--overlay-bg);
+  --overlay-bg: rgba(10, 10, 20, 0.75);
   --danger: #e57373;
 }
 
@@ -170,7 +170,8 @@ kbd {
   align-items: center;
 }
 
-#overlay-title {
+#overlay-title,
+#pause-title {
   font-size: 28px;
   font-weight: 800;
   letter-spacing: 4px;
@@ -185,6 +186,10 @@ kbd {
 
 #restart-btn {
   margin-top: 8px;
+}
+
+#restart-btn,
+.menu-btn {
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -197,8 +202,39 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+#restart-btn:hover,
+.menu-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Menú de pausa ---- */
+#pause-menu {
+  outline: none; /* recibe el foco al abrirse */
+}
+
+.menu-btn {
+  width: 180px;
+}
+
+.start-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.start-level select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.menu-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* ---- Toggle tema ---- */
