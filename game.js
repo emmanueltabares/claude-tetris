@@ -42,8 +42,16 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const startScreen = document.getElementById('start-screen');
+const playBtn = document.getElementById('play-btn');
+const gameOverRecords = document.getElementById('gameover-records');
+const recordForm = document.getElementById('record-form');
+const playerName = document.getElementById('player-name');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, maxCombo; // piezas consecutivas que limpian líneas
+let pendingRecord = null; // puntuación del top aún sin guardar
+let started = false; // false hasta pulsar Jugar
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -140,7 +148,10 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  const linesBefore = lines;
   clearLines();
+  combo = lines > linesBefore ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   spawn();
 }
 
@@ -227,10 +238,31 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords();
+}
+
+function showGameOverRecords() {
+  updateBests(maxCombo, lines);
+  renderRecords();
+  pendingRecord = isTopScore(score) ? { score, lines, combo: maxCombo } : null;
+  recordForm.hidden = !pendingRecord;
+  gameOverRecords.hidden = false;
+  if (pendingRecord) {
+    playerName.value = '';
+    playerName.focus();
+  }
+}
+
+function savePendingRecord() {
+  if (!pendingRecord) return;
+  const index = addRecord({ ...pendingRecord, name: playerName.value });
+  pendingRecord = null;
+  recordForm.hidden = true;
+  renderRecords(index);
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
     lastTime = performance.now();
@@ -256,14 +288,18 @@ function loop(ts) {
     }
   }
   draw();
-  animId = requestAnimationFrame(loop);
+  if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  maxCombo = 0;
+  pendingRecord = null;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
@@ -272,14 +308,21 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  startScreen.classList.add('hidden');
+  gameOverRecords.hidden = true;
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target === playerName) {
+    // una tecla mantenida desde la partida no debe escribir en el campo recién enfocado
+    if (e.repeat && !playerName.value) e.preventDefault();
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (!started || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -302,7 +345,17 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+playBtn.addEventListener('click', init);
+
+restartBtn.addEventListener('click', () => {
+  savePendingRecord();
+  init();
+});
+
+recordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  savePendingRecord();
+});
 
 // ---- Tema claro / oscuro (oscuro por defecto) ----
 const themeToggle = document.getElementById('theme-toggle');
@@ -324,5 +377,3 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch (_) {}
 document.documentElement.dataset.theme = savedTheme;
 themeToggle.setAttribute('aria-checked', savedTheme === 'light');
-
-init();
