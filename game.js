@@ -4,18 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#f06292', // U - pink (pieza especial)
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -161,14 +149,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.drawBlock(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore(); // la skin puede cambiar globalAlpha, shadowBlur, etc.
 }
 
 function drawGrid() {
@@ -202,7 +186,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha ?? 0.2);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -303,6 +287,35 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// ---- Skins (definidas en skins.js; retro por defecto) ----
+const skinButtons = document.querySelectorAll('#skin-selector button');
+let skin;
+
+function applySkin(name) {
+  const key = Object.hasOwn(SKINS, name) ? name : 'retro';
+  skin = SKINS[key];
+  document.documentElement.dataset.skin = key;
+  for (const btn of skinButtons) btn.setAttribute('aria-pressed', btn.dataset.skin === key);
+  if (current) { draw(); drawNext(); } // redibuja (útil en pausa / game over)
+}
+
+for (const btn of skinButtons) {
+  btn.addEventListener('click', () => {
+    try { localStorage.setItem('skin', btn.dataset.skin); } catch (_) {}
+    applySkin(btn.dataset.skin);
+    btn.blur(); // evita que Space (caída) active el botón
+  });
+}
+
+// Con un botón enfocado por teclado, Space elige la skin en lugar de soltar la pieza
+document.getElementById('skin-selector').addEventListener('keydown', e => {
+  if (e.code === 'Space') e.stopPropagation();
+});
+
+let savedSkin = 'retro';
+try { savedSkin = localStorage.getItem('skin'); } catch (_) {}
+applySkin(savedSkin);
 
 // ---- Tema claro / oscuro (oscuro por defecto) ----
 const themeToggle = document.getElementById('theme-toggle');

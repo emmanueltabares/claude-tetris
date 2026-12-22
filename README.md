@@ -20,11 +20,13 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
-    - [3. `game.js`](#3-gamejs)
+    - [3. `skins.js`](#3-skinsjs)
+    - [4. `game.js`](#4-gamejs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
+    - [Añadir una skin](#añadir-una-skin)
   - [Licencia](#licencia)
 
 ---
@@ -43,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Skins**: Retro, Neon, Pastel y Pixel art. Se cambian al momento con los botones de arriba a la izquierda y la elección se guarda en el navegador.
 
 ---
 
@@ -91,7 +94,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -103,9 +106,13 @@ Define la estructura visual:
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los bloques `:root[data-skin="…"]` del final cambian los colores de la página según la skin, con variantes para tema claro y oscuro (Neon es siempre negro).
 
-### 3. `game.js`
+### 3. `skins.js`
+
+Define `SKINS`: cada skin tiene su paleta (`colors`) y su función para dibujar un bloque (`drawBlock`). Se carga antes que `game.js`, que usa la skin activa en cada redibujado.
+
+### 4. `game.js`
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
@@ -117,7 +124,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (`globalAlpha = 0.2`, o el `ghostAlpha` de la skin).
 
 ### Flujo del juego
 
@@ -159,6 +166,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
+├── skins.js        # Paletas y dibujo de bloques de cada skin
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 └── README.md
 ```
@@ -174,12 +182,17 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `U_CHANCE`     | Probabilidad de que salga la pieza U     | `0.08`                |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+### Añadir una skin
+
+1. En `skins.js`, añade una entrada a `SKINS` con `colors` (`null` en el índice 0 y 8 colores) y `drawBlock(context, px, py, size, color)`; `ghostAlpha` es opcional (opacidad de la pieza fantasma). `game.js` ya aplica la transparencia de la pieza fantasma y restaura el contexto después de cada bloque; para atenuar algo, multiplica `globalAlpha` en lugar de asignarlo.
+2. En `index.html`, añade un botón a `#skin-selector` con `data-skin` igual a la clave de la skin.
+3. Al final de `style.css`, añade `:root[data-skin="clave"]` con las variables de color y, si hace falta, `:root[data-skin="clave"][data-theme="light"]` para el tema claro.
 
 ---
 
