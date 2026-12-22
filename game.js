@@ -4,18 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#f06292', // U - pink (pieza especial)
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -42,8 +30,26 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelSelect = document.getElementById('start-level');
+
+const startScreen = document.getElementById('start-screen');
+const playBtn = document.getElementById('play-btn');
+const gameOverRecords = document.getElementById('gameover-records');
+const recordForm = document.getElementById('record-form');
+const playerName = document.getElementById('player-name');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let gameStartLevel; // nivel con el que empezó la partida en curso
+let activeKeys;     // teclas pulsadas de nuevo desde el inicio o la última pausa
+let startLevel = 1; // preferencia para la próxima partida; init() no la resetea
+let combo, maxCombo; // piezas consecutivas que limpian líneas
+let pendingRecord = null; // puntuación del top aún sin guardar
+let started = false; // false hasta pulsar Jugar
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -96,6 +102,11 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function updateLevel() {
+  level = gameStartLevel + Math.floor(lines / 10);
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -109,8 +120,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    updateLevel();
     updateHUD();
   }
 }
@@ -140,7 +150,10 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  const linesBefore = lines;
   clearLines();
+  combo = lines > linesBefore ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   spawn();
 }
 
@@ -161,14 +174,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.drawBlock(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore(); // la skin puede cambiar globalAlpha, shadowBlur, etc.
 }
 
 function drawGrid() {
@@ -202,7 +211,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha ?? 0.2);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -227,19 +236,50 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords();
+}
+
+function showGameOverRecords() {
+  updateBests(maxCombo, lines);
+  renderRecords();
+  pendingRecord = isTopScore(score) ? { score, lines, combo: maxCombo } : null;
+  recordForm.hidden = !pendingRecord;
+  gameOverRecords.hidden = false;
+  if (pendingRecord) {
+    playerName.value = '';
+    playerName.focus();
+  }
+}
+
+function savePendingRecord() {
+  if (!pendingRecord) return;
+  const index = addRecord({ ...pendingRecord, name: playerName.value });
+  pendingRecord = null;
+  recordForm.hidden = true;
+  renderRecords(index);
+}
+
+function openPauseMenu() {
+  pauseMenu.classList.remove('hidden');
+  pauseMenu.focus(); // el foco va al menú, no a un botón: Space no debe activar nada sin querer
+}
+
+function closePauseMenu() {
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
+  activeKeys.clear();
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -256,30 +296,53 @@ function loop(ts) {
     }
   }
   draw();
-  animId = requestAnimationFrame(loop);
+  if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel;
+  updateLevel();
+  activeKeys = new Set();
+  combo = 0;
+  maxCombo = 0;
+  pendingRecord = null;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
+  startScreen.classList.add('hidden');
+  gameOverRecords.hidden = true;
   overlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.target === playerName) {
+    // una tecla mantenida desde la partida no debe escribir en el campo recién enfocado
+    if (e.repeat && !playerName.value) e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat || !started || gameOver || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+  if (!started || paused || gameOver) return;
+  if (!e.repeat) activeKeys.add(e.code);
+  else if (!activeKeys.has(e.code)) { // sigue pulsada desde antes de reanudar
+    if (e.code === 'Space') e.preventDefault();
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -302,7 +365,59 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+playBtn.addEventListener('click', init);
+
+restartBtn.addEventListener('click', () => {
+  savePendingRecord();
+  init();
+});
+
+recordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  savePendingRecord();
+});
+
+// ---- Menú de pausa ----
+resumeBtn.addEventListener('click', togglePause);
+pauseRestartBtn.addEventListener('click', init);
+
+controlsBtn.addEventListener('click', () => {
+  pauseControls.hidden = !pauseControls.hidden;
+  controlsBtn.setAttribute('aria-expanded', !pauseControls.hidden);
+});
+
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value);
+});
+
+// ---- Skins (definidas en skins.js; retro por defecto) ----
+const skinButtons = document.querySelectorAll('#skin-selector button');
+let skin;
+
+function applySkin(name) {
+  const key = Object.hasOwn(SKINS, name) ? name : 'retro';
+  skin = SKINS[key];
+  document.documentElement.dataset.skin = key;
+  for (const btn of skinButtons) btn.setAttribute('aria-pressed', btn.dataset.skin === key);
+  if (current) { draw(); drawNext(); } // redibuja (útil en pausa / game over)
+}
+
+for (const btn of skinButtons) {
+  btn.addEventListener('click', () => {
+    try { localStorage.setItem('skin', btn.dataset.skin); } catch (_) {}
+    applySkin(btn.dataset.skin);
+    btn.blur(); // evita que Space (caída) active el botón
+  });
+}
+
+// Con un botón enfocado por teclado, Space elige la skin en lugar de soltar la pieza
+document.getElementById('skin-selector').addEventListener('keydown', e => {
+  if (e.code === 'Space') e.stopPropagation();
+});
+
+let savedSkin = 'retro';
+try { savedSkin = localStorage.getItem('skin'); } catch (_) {}
+applySkin(savedSkin);
 
 // ---- Tema claro / oscuro (oscuro por defecto) ----
 const themeToggle = document.getElementById('theme-toggle');
@@ -324,5 +439,3 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch (_) {}
 document.documentElement.dataset.theme = savedTheme;
 themeToggle.setAttribute('aria-checked', savedTheme === 'light');
-
-init();
