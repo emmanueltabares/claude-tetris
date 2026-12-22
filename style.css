@@ -184,11 +184,13 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+#restart-btn,
+#play-btn {
   margin-top: 8px;
 }
 
 #restart-btn,
+#play-btn,
 .menu-btn {
   background: var(--accent);
   color: var(--btn-text);
@@ -203,7 +205,125 @@ kbd {
 }
 
 #restart-btn:hover,
-.menu-btn:hover {
+.menu-btn:hover,
+#play-btn:hover {
+  background: var(--accent-hover);
+}
+
+/* ---- Pantalla de inicio y récords ---- */
+.start-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.records {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--board-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.records-list {
+  width: 100%;
+  font-size: 13px;
+}
+
+.records-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.records-list th {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.records-list th,
+.records-list td {
+  padding: 4px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.records-list th:nth-child(2),
+.records-list td:nth-child(2) {
+  text-align: left;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.records-list .highlight {
+  background: var(--accent);
+  color: var(--btn-text);
+  font-weight: 700;
+}
+
+.records-empty,
+.records-bests {
+  padding: 6px;
+  color: var(--muted);
+}
+
+.reset-records {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.reset-records.armed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.record-form {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.record-form-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.record-form input {
+  width: 160px;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--board-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.record-form button {
+  padding: 6px 14px;
+  font: inherit;
+  color: var(--btn-text);
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.record-form button:hover {
   background: var(--accent-hover);
 }
 
@@ -281,4 +401,172 @@ kbd {
 .theme-toggle:focus-visible .switch {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ---- Selector de skin ---- */
+.skin-selector {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 4px;
+}
+
+.skin-selector button {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-text);
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.skin-selector button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--btn-text);
+}
+
+.skin-selector button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Sin hueco a los lados del tablero: que no lo tape al hacer scroll */
+@media (max-width: 1000px) {
+  .skin-selector { position: absolute; }
+}
+
+/* Sin hueco a los lados del título: se le reserva sitio encima */
+@media (max-width: 760px) {
+  body { padding-top: 56px; }
+}
+
+/* ---- Skins (retro usa los colores base) ----
+   Van al final: empatan en especificidad con :root[data-theme="light"]. */
+
+/* Neon: siempre negro, también con el tema claro */
+:root[data-skin="neon"] {
+  --bg: #000000;
+  --text: #e6fbff;
+  --accent: #00f0ff;
+  --accent-glow: rgba(0, 240, 255, 0.8);
+  --accent-hover: #8af8ff;
+  --btn-text: #000000;
+  --border: #00a5b8;
+  --board-bg: #000000;
+  --board-shadow: rgba(0, 240, 255, 0.35);
+  --grid: #14242e;
+  --label: #ff5ce1;
+  --muted: #9ab8c4;
+  --kbd-bg: #06141a;
+  --kbd-border: #0a5a68;
+  --kbd-text: #9eefff;
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --danger: #ff4d6d;
+}
+
+:root[data-skin="neon"] :is(.value, .label, #overlay-title) {
+  text-shadow: 0 0 10px currentColor;
+}
+
+:root[data-skin="pastel"] {
+  --bg: #2b2636;
+  --text: #f3eaf7;
+  --accent: #e3b7e8;
+  --accent-glow: rgba(227, 183, 232, 0.3);
+  --accent-hover: #f0d0f3;
+  --btn-text: #2b2636;
+  --border: #5a4f6e;
+  --board-bg: #362f44;
+  --board-shadow: rgba(227, 183, 232, 0.15);
+  --grid: #41394f;
+  --label: #a99bbd;
+  --muted: #bdb1cc;
+  --kbd-bg: #41394f;
+  --kbd-border: #62567a;
+  --kbd-text: #ddd0ea;
+  --overlay-bg: rgba(43, 38, 54, 0.8);
+  --danger: #f6a5b0;
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf1f6;
+  --text: #4a3b57;
+  --accent: #8a5196;
+  --accent-glow: rgba(138, 81, 150, 0.25);
+  --accent-hover: #a267ae;
+  --btn-text: #ffffff;
+  --border: #e3c6da;
+  --board-bg: #fffafd;
+  --board-shadow: rgba(138, 81, 150, 0.18);
+  --grid: #f5e6ef;
+  --label: #806a8c;
+  --muted: #6d5a79;
+  --kbd-bg: #f8e4ef;
+  --kbd-border: #dcbcd2;
+  --kbd-text: #5f4a6b;
+  --overlay-bg: rgba(253, 241, 246, 0.8);
+  --danger: #b8405e;
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas, .overlay, #restart-btn, #play-btn, .menu-btn, .skin-selector button) {
+  border-radius: 12px;
+}
+
+:root[data-skin="pixel"] {
+  --bg: #1d2b53;
+  --text: #fff1e8;
+  --accent: #ffcc33;
+  --accent-glow: transparent;
+  --accent-hover: #ffe080;
+  --btn-text: #1d2b53;
+  --border: #c2c3c7;
+  --board-bg: #0b1026;
+  --board-shadow: transparent;
+  --grid: #1a2344;
+  --label: #83c8ff;
+  --muted: #c2c3c7;
+  --kbd-bg: #0b1026;
+  --kbd-border: #5f6f9e;
+  --kbd-text: #fff1e8;
+  --overlay-bg: rgba(11, 16, 38, 0.85);
+  --danger: #ff6c8f;
+}
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --bg: #d8e8c8;
+  --text: #1f3320;
+  --accent: #2f5d34;
+  --accent-hover: #437a49;
+  --btn-text: #f4fbe9;
+  --border: #1f3320;
+  --board-bg: #f4fbe9;
+  --grid: #dfebd0;
+  --label: #48664a;
+  --muted: #3d573f;
+  --kbd-bg: #f4fbe9;
+  --kbd-border: #7f9c7c;
+  --kbd-text: #1f3320;
+  --overlay-bg: rgba(216, 232, 200, 0.88);
+  --danger: #b3263f;
+}
+
+:root[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+}
+
+:root[data-skin="pixel"] .title {
+  text-shadow: 4px 4px 0 var(--board-bg);
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas) {
+  border-width: 3px;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas, .overlay, #restart-btn, #play-btn, .menu-btn, kbd, .skin-selector button, .switch, .switch::after) {
+  border-radius: 0;
 }
